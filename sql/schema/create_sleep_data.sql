@@ -3,31 +3,37 @@ GO
 
 IF OBJECT_ID('dbo.SleepData', 'U') IS NOT NULL
     DROP TABLE dbo.SleepData;
-    GO
+GO
 
+DECLARE @createTable NVARCHAR(MAX) = N'
 CREATE TABLE dbo.SleepData (
-    sampleID INT IDENTITY(1,1) PRIMARY KEY,
-    sleep_date DATE NOT NULL,
-    record_count INT NOT NULL,
-    recorded_interval_minutes DECIMAL(12, 3) NOT NULL,
-    source_names NVARCHAR(MAX) NOT NULL,
-    devices NVARCHAR(MAX) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisAsleepCore DECIMAL(12, 3) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisAsleepDeep DECIMAL(12, 3) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisAsleepREM DECIMAL(12, 3) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisAsleepUnspecified DECIMAL(12, 3) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisAwake DECIMAL(12, 3) NULL,
-    duration_minutes_HKCategoryValueSleepAnalysisInBed DECIMAL(12, 3) NULL,
-    sleep_records NVARCHAR(MAX) NOT NULL
-);
+    SampleID INT NOT NULL PRIMARY KEY,
+    [Date] NVARCHAR(35) NOT NULL';
+
+DECLARE @recordNumber INT = 1;
+WHILE @recordNumber <= 50
+BEGIN
+    SET @createTable +=
+        N',
+    startDate' + CONVERT(NVARCHAR(10), @recordNumber) + N' NVARCHAR(35) NULL,
+    endDate' + CONVERT(NVARCHAR(10), @recordNumber) + N' NVARCHAR(35) NULL,
+    value' + CONVERT(NVARCHAR(10), @recordNumber) + N' NVARCHAR(100) NULL';
+    SET @recordNumber += 1;
+END;
+
+SET @createTable += N'
+);';
+
+EXEC sys.sp_executesql @createTable;
 GO
 
 BULK INSERT dbo.SleepData
-FROM '/var/opt/mssql/data/sleep_daily_clean.csv'
+FROM '/var/opt/mssql/data/sleep_records_by_creation_date.csv'
 WITH (
     FORMAT = 'CSV',
     FIRSTROW = 2,
     ROWTERMINATOR = '0x0d0a',
-    KEEPIDENTITY,
+    KEEPNULLS,
     TABLOCK
 );
+GO
