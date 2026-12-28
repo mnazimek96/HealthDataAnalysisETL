@@ -30,6 +30,51 @@ The report also shows an estimated sleep score out of 100:
 These are transparent estimates based on the provided weighting, not a
 reproduction of Apple's proprietary sleep score formula.
 
+## Heart-rate CSV export
+
+Export Apple Health heart-rate records grouped by the calendar date of
+`creationDate`:
+
+```sh
+python3 src/extraction/extract_heart_rate_data.py
+```
+
+By default, the script reads `data/raw/apple_health_export/eksport.xml` and
+writes `data/processed/heart_rate_records_by_creation_date.csv`. Each row is a
+day; `startDate` is the earliest reading's start time, and `value_1`, `value_2`,
+and subsequent columns contain that day's readings ordered by `startDate`.
+The XML is streamed, with temporary SQLite staging so records from the same
+calendar day can be grouped without holding the full export in memory.
+Because this is a wide format, a day with many readings can produce more
+columns than spreadsheet applications support.
+
+To export the same readings' `endDate` timestamps instead of their values:
+
+```sh
+python3 src/extraction/extract_heart_rate_end_dates.py
+```
+
+This writes `data/processed/heart_rate_end_dates_by_creation_date.csv` with
+`endDate_1`, `endDate_2`, and subsequent columns. It keeps the same date
+grouping and earliest `startDate` column.
+
+## Importing heart-rate data into SQL Server
+
+The wide CSVs exceed SQL Server's table-column limit, so convert them to
+one-row-per-reading files first:
+
+```sh
+python3 src/extraction/prepare_heart_rate_sql_import.py
+```
+
+This writes `heart_rate_values_long.csv` and `heart_rate_time_long.csv` in
+`data/processed`. Copy both files into `/var/opt/mssql/data/` in the SQL Server
+container, then run `sql/schema/create_heart_rate_tables.sql` in
+`HealtDataDatabase`. It creates and loads `dbo.HeartRateValuesData` and
+`dbo.HeartRateTimeData`, linked by unique incremental `SampleID`. The SQL
+file stops with an error if either table already exists rather than
+overwriting it.
+
 The report embeds a static snapshot of the input CSV; regenerate it after the
 CSV changes. To use a CSV export of `dbo.SleepZoneData`, pass its path:
 
