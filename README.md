@@ -30,6 +30,15 @@ The report also shows an estimated sleep score out of 100:
 These are transparent estimates based on the provided weighting, not a
 reproduction of Apple's proprietary sleep score formula.
 
+The report embeds a static snapshot of the input CSV; regenerate it after the
+CSV changes. To use a CSV export of `dbo.SleepZoneData`, pass its path:
+
+```sh
+python3 src/visualization/generate_sleep_report.py \
+  --input /path/to/SleepZoneData.csv \
+  --output reports/sleep_zone_timeline.html
+```
+
 ## Heart-rate CSV export
 
 Export Apple Health heart-rate records grouped by the calendar date of
@@ -75,11 +84,16 @@ container, then run `sql/schema/create_heart_rate_tables.sql` in
 file stops with an error if either table already exists rather than
 overwriting it.
 
-The report embeds a static snapshot of the input CSV; regenerate it after the
-CSV changes. To use a CSV export of `dbo.SleepZoneData`, pass its path:
+## Heart-rate HTML visualization
+
+After preparing the normalized heart-rate CSVs, generate the interactive
+report:
 
 ```sh
-python3 src/visualization/generate_sleep_report.py \
-  --input /path/to/SleepZoneData.csv \
-  --output reports/sleep_zone_timeline.html
+python3 src/visualization/generate_heart_rate_report.py
 ```
+
+The report joins the values and time files by `SampleID`, groups readings by
+`creationDate`, and plots `HeartRateValue` against `EndDate`. Use the calendar
+to click a day with readings; days without readings are disabled. The output is
+`reports/heart_rate_timeline.html` and works without a live database connection.
